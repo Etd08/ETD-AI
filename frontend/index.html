@@ -8,9 +8,11 @@
     <link rel="stylesheet" href="style.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Orbitron:wght@600;700;800&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
 </head>
-<body data-theme="violet-cyan">
+<body data-theme="asphalt-nitro">
+    <canvas id="etd-particles-canvas"></canvas>
+    <div class="carbon-bg"></div>
     <div class="cyber-grid"></div>
     <div class="ambient ambient-one"></div>
     <div class="ambient ambient-two"></div>
@@ -18,17 +20,6 @@
     <div class="app-container">
         <!-- SIDEBAR -->
         <aside class="sidebar" id="sidebar">
-            <div class="brand">
-                <div class="brand-icon">
-                    <span>E</span>
-                    <div class="brand-pulse"></div>
-                </div>
-                <div class="brand-text">
-                    <h2 id="brand-ai-name">ETD</h2>
-                    <span>NEURAL WORKSPACE</span>
-                </div>
-            </div>
-
             <button class="new-chat-btn" id="new-chat-btn" type="button">
                 <span>＋</span>
                 New conversation
@@ -89,12 +80,13 @@
                     <span class="profile-menu">⚙</span>
                 </div>
             </div>
+            <div class="sidebar-resizer" id="sidebar-resizer" title="Drag to resize sidebar"></div>
         </aside>
 
         <!-- MAIN CONTENT -->
         <main class="main-content">
             <header class="topbar">
-                <button class="mobile-menu" id="mobile-menu" type="button">☰</button>
+                <button class="sidebar-open-btn" id="mobile-menu" type="button" title="Toggle Sidebar">◧</button>
 
                 <div class="topbar-title">
                     <span id="topbar-eyebrow">WORKSPACE</span>
@@ -113,34 +105,25 @@
             <!-- VIEW 1: ASSISTANT CHAT -->
             <section class="view-section chat-area" id="view-assistant">
                 <div class="welcome-screen" id="welcome-screen">
-                    <div class="core-orb">
+                    <div class="core-orb" id="etd-interactive-logo">
                         <div class="orb-ring ring-one"></div>
                         <div class="orb-ring ring-two"></div>
                         <div class="orb-inner"><span>E</span></div>
                     </div>
 
                     <div class="welcome-heading">
-                        <span class="eyebrow">PERSONAL INTELLIGENCE SYSTEM</span>
-                        <h1>How can I help you <span id="welcome-user-name">Tanmay?</span></h1>
-                        <p>Your AI. Your Desktop. Your Control.</p>
+                        <h1><span>E.T.D</span></h1>
+                        <p>Currently, on Local</p>
                     </div>
 
                     <div class="quick-actions">
                         <button class="quick-card" data-prompt="What is your current system status?" type="button">
-                            <strong>System status</strong>
-                            <span>Check local AI & memory health</span>
+                            <strong>System Status</strong>
+                            <span>Check local AI &amp; memory health</span>
                         </button>
-                        <button class="quick-card" data-prompt="Summarize everything you remember about me." type="button">
-                            <strong>Memory recall</strong>
-                            <span>Inspect your saved profile</span>
-                        </button>
-                        <button class="quick-card" data-prompt="Help me plan my next coding project step by step." type="button">
-                            <strong>Project architect</strong>
-                            <span>Design & structure ideas</span>
-                        </button>
-                        <button class="quick-card" data-prompt="Explain how local LLMs work in simple terms." type="button">
-                            <strong>Deep dive</strong>
-                            <span>Learn something new</span>
+                        <button class="quick-card" id="model-active-btn" data-prompt="Which AI model is currently active?" type="button">
+                            <strong>Model Active</strong>
+                            <span id="welcome-model-name">qwen2.5:3b</span>
                         </button>
                     </div>
                 </div>
@@ -260,9 +243,9 @@
                     <div>
                         <span class="page-eyebrow">SYSTEM CONFIGURATION</span>
                         <h1>ETD <span>Settings</span></h1>
-                        <p>Customize your AI identity, model parameters, appearance, and inspect live status.</p>
+                        <p>All changes auto-save live to your local workspace.</p>
                     </div>
-                    <button class="primary-btn" id="save-settings-btn" type="button">Save Changes</button>
+                    <span class="live-badge" id="settings-autosave-badge"><i></i> AUTO-SAVE LIVE</span>
                 </div>
 
                 <div class="settings-grid">
@@ -324,12 +307,38 @@
                             <input type="text" id="setting-ai-name" placeholder="ETD">
                         </div>
                         <div class="form-group">
-                            <label for="setting-accent-theme">Futuristic Accent Theme</label>
+                            <label for="setting-accent-theme">HUD Accent Theme</label>
                             <select id="setting-accent-theme">
-                                <option value="violet-cyan">Cyber Violet & Cyan</option>
-                                <option value="emerald-teal">Matrix Emerald & Teal</option>
-                                <option value="amber-rose">Solar Amber & Rose</option>
+                                <option value="nitro">Nitro (Magenta &amp; Cyan)</option>
+                                <option value="crimson-gold">Crimson &amp; Gold</option>
+                                <option value="cobalt-mint">Cobalt &amp; Mint</option>
+                                <option value="ultraviolet-peach">Ultraviolet &amp; Peach</option>
                             </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Custom 2-Color Theme (Max 10)</label>
+                            <div class="custom-theme-builder">
+                                <input type="text" id="custom-theme-name" placeholder="Theme name..." maxlength="24">
+                                <input type="color" id="custom-color-1" value="#ff1e6c" title="Primary Color">
+                                <input type="color" id="custom-color-2" value="#00f0ff" title="Secondary Color">
+                                <button class="primary-btn" id="save-custom-theme-btn" type="button">Add</button>
+                            </div>
+                            <div id="custom-themes-list" class="custom-themes-list"></div>
+                        </div>
+                        <div class="form-group toggle-row">
+                            <div>
+                                <label for="setting-particles-enabled">Interactive Cursor Particles</label>
+                                <small>Arrow tail, button spread &amp; input border orbit</small>
+                            </div>
+                            <input type="checkbox" id="setting-particles-enabled" checked>
+                        </div>
+                        <div class="form-group">
+                            <label for="setting-particle-count">Particle Count: <span id="particle-count-value">24</span></label>
+                            <input type="range" id="setting-particle-count" min="8" max="60" step="2" value="24">
+                        </div>
+                        <div class="form-group">
+                            <label for="setting-particle-tail">Particle Tail Length: <span id="particle-tail-value">14</span></label>
+                            <input type="range" id="setting-particle-tail" min="0" max="40" step="2" value="14">
                         </div>
                     </div>
 
@@ -347,6 +356,7 @@
         </main>
     </div>
 
+    <script src="particles.js"></script>
     <script src="app.js"></script>
     <script src="memory-dashboard.js"></script>
 </body>

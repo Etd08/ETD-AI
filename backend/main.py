@@ -50,10 +50,14 @@ DEFAULT_SETTINGS = {
     "ai_name": "ETD",
     "temperature": "0.7",
     "memory_auto_extract": "true",
-    "accent_theme": "violet-cyan",
+    "accent_theme": "nitro",
     "compact_mode": "false",
     "show_timestamps": "true",
-    "system_prompt_extra": ""
+    "system_prompt_extra": "",
+    "particle_enabled": "true",
+    "particle_count": "24",
+    "particle_tail": "14",
+    "custom_themes": "[]"
 }
 
 
@@ -819,6 +823,7 @@ def chat(request: ChatRequest):
     system_prompt = (
         f"You are {ai_name}, a futuristic, intelligent, concise personal AI assistant for {user_name}. "
         "You run locally on their desktop. Be helpful, sharp, and natural.\n"
+        "IMPORTANT: You DO have persistent memory. Always check SAVED USER MEMORY PROFILE and RECENT PREVIOUS CHATS CONTEXT below and use those facts to give a personalized answer. Never say you have no memory if facts are listed below.\n"
         + (f"\nCUSTOM INSTRUCTIONS:\n{extra_prompt}\n" if extra_prompt else "")
         + (f"\nJUST EXECUTED MEMORY ACTION:\n{memory_action_note}\n" if memory_action_note else "")
         + "\nSAVED USER MEMORY PROFILE:\n"

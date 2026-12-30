@@ -21,6 +21,13 @@ const navButtons = {
 const topbarEyebrow = document.getElementById("topbar-eyebrow");
 const topbarHeading = document.getElementById("topbar-heading");
 
+const appContainerEl = document.querySelector(".app-container");
+
+function setSidebarOpen(isOpen) {
+    if (!appContainerEl) return;
+    appContainerEl.classList.toggle("sidebar-open", Boolean(isOpen));
+}
+
 function switchView(viewName) {
     Object.entries(views).forEach(([name, el]) => {
         if (el) el.hidden = name !== viewName;
@@ -39,7 +46,8 @@ function switchView(viewName) {
     topbarEyebrow.textContent = eyebrow;
     topbarHeading.textContent = heading;
 
-    document.getElementById("sidebar")?.classList.remove("open");
+    // Always close sidebar & restore fullscreen main content together
+    setSidebarOpen(false);
 
     if (viewName === "activity") loadActivity();
     if (viewName === "memory" && window.loadMemoryDashboard) window.loadMemoryDashboard();
@@ -52,8 +60,35 @@ Object.entries(navButtons).forEach(([name, btn]) => {
 
 document.getElementById("profile-settings-trigger")?.addEventListener("click", () => switchView("settings"));
 document.getElementById("mobile-menu")?.addEventListener("click", () => {
-    document.getElementById("sidebar")?.classList.toggle("open");
+    setSidebarOpen(!appContainerEl?.classList.contains("sidebar-open"));
 });
+
+// DRAG TO RESIZE SIDEBAR
+(() => {
+    const resizer = document.getElementById("sidebar-resizer");
+    const appContainer = document.querySelector(".app-container");
+    if (!resizer || !appContainer) return;
+    let isResizing = false;
+
+    resizer.addEventListener("mousedown", (e) => {
+        isResizing = true;
+        document.body.style.cursor = "ew-resize";
+        e.preventDefault();
+    });
+
+    window.addEventListener("mousemove", (e) => {
+        if (!isResizing) return;
+        const newWidth = Math.min(440, Math.max(220, e.clientX));
+        appContainer.style.setProperty("--sidebar-width", `${newWidth}px`);
+    });
+
+    window.addEventListener("mouseup", () => {
+        if (isResizing) {
+            isResizing = false;
+            document.body.style.cursor = "";
+        }
+    });
+})();
 
 // =========================================
 // STATUS CHECK
@@ -150,48 +185,84 @@ function startNewChat() {
 
 document.getElementById("new-chat-btn")?.addEventListener("click", startNewChat);
 
-function renderMessages() {
+function renderMessages(showLoading = false, revealLast = false) {
     const welcome = document.getElementById("welcome-screen");
     const container = document.getElementById("messages-container");
 
-    if (!chatHistory.length) {
+    if (!chatHistory.length && !showLoading) {
+        welcome.classList.remove("evaporating");
         welcome.hidden = false;
         container.hidden = true;
         container.innerHTML = "";
         return;
     }
 
-    welcome.hidden = true;
+    if (!welcome.hidden && !welcome.classList.contains("evaporating")) {
+        welcome.classList.add("evaporating");
+        setTimeout(() => {
+            welcome.hidden = true;
+        }, 340);
+    } else {
+        welcome.hidden = true;
+    }
+
     container.hidden = false;
     container.innerHTML = "";
 
-    chatHistory.forEach(msg => {
+    chatHistory.forEach((msg, idx) => {
         const div = document.createElement("div");
-        div.className = `message ${msg.role}`;
+        const isReveal = revealLast && idx === chatHistory.length - 1 && msg.role === "assistant";
+        div.className = `message ${msg.role}${isReveal ? " reveal-in" : ""}`;
         div.textContent = msg.content;
         container.appendChild(div);
     });
 
+    if (showLoading) {
+        const loader = document.createElement("div");
+        loader.className = "message assistant loading-hud";
+        loader.id = "active-loading-hud";
+        loader.textContent = "ETD // PROCESSING RESPONSE...";
+        container.appendChild(loader);
+    }
+
     container.scrollTop = container.scrollHeight;
+}
+
+function sleep(ms) {
+    return new Promise(resolve => setTimeout(resolve, ms));
 }
 
 async function sendMessage(textOverride = null) {
     if (isSending) return;
     const input = document.getElementById("chat-input");
+    const inputBar = input?.closest(".input-bar");
     const text = (textOverride !== null ? textOverride : input.value).trim();
     if (!text) return;
-
-    if (textOverride === null) {
-        input.value = "";
-        input.style.height = "auto";
-    }
-
-    chatHistory.push({ role: "user", content: text });
-    renderMessages();
 
     isSending = true;
     const sendBtn = document.getElementById("send-btn");
     sendBtn.disabled = true;
+
+    // Asphalt left-to-right wipe animation across the input bar before sending
+    if (inputBar) {
+        inputBar.classList.remove("sending-wipe");
+        void inputBar.offsetWidth;
+        inputBar.classList.add("sending-wipe");
+        await sleep(340);
+    }
+
+    if (textOverride === null) {
+        input.value = "";
+        input.style.height = "auto";
+        input.style.overflowY = "hidden";
+    }
+
+    if (inputBar) {
+        setTimeout(() => inputBar.classList.remove("sending-wipe"), 120);
+    }
+
+    chatHistory.push({ role: "user", content: text });
+    renderMessages(true);
 
     try {
         const res = await fetch(`${API_BASE}/api/chat`, {
@@ -207,12 +278,25 @@ async function sendMessage(textOverride = null) {
         if (!res.ok) throw new Error(data.detail || "Chat error");
 
         activeChatId = data.chat_id;
+
+        // Close processing box right-to-left before revealing the response left-to-right
+        const loader = document.getElementById("active-loading-hud");
+        if (loader) {
+            loader.classList.add("closing");
+            await sleep(310);
+        }
+
         chatHistory.push({ role: "assistant", content: data.reply });
-        renderMessages();
+        renderMessages(false, true);
         loadChatsList();
     } catch (err) {
+        const loader = document.getElementById("active-loading-hud");
+        if (loader) {
+            loader.classList.add("closing");
+            await sleep(280);
+        }
         chatHistory.push({ role: "assistant", content: `Error: ${err.message}` });
-        renderMessages();
+        renderMessages(false, true);
     } finally {
         isSending = false;
         sendBtn.disabled = false;
@@ -220,7 +304,19 @@ async function sendMessage(textOverride = null) {
 }
 
 document.getElementById("send-btn")?.addEventListener("click", () => sendMessage());
-document.getElementById("chat-input")?.addEventListener("keydown", (e) => {
+const chatInputEl = document.getElementById("chat-input");
+chatInputEl?.addEventListener("input", () => {
+    chatInputEl.style.height = "auto";
+    const maxH = 168; // 8 lines
+    if (chatInputEl.scrollHeight > maxH) {
+        chatInputEl.style.height = `${maxH}px`;
+        chatInputEl.style.overflowY = "auto";
+    } else {
+        chatInputEl.style.height = `${chatInputEl.scrollHeight}px`;
+        chatInputEl.style.overflowY = "hidden";
+    }
+});
+chatInputEl?.addEventListener("keydown", (e) => {
     if (e.key === "Enter" && !e.shiftKey) {
         e.preventDefault();
         sendMessage();
@@ -302,8 +398,23 @@ async function loadSettings() {
         document.getElementById("setting-auto-memory").checked = (s.memory_auto_extract ?? "true") === "true";
         document.getElementById("setting-user-name").value = s.user_name || "Tanmay";
         document.getElementById("setting-ai-name").value = s.ai_name || "ETD";
-        document.getElementById("setting-accent-theme").value = s.accent_theme || "violet-cyan";
+        document.getElementById("setting-accent-theme").value = s.accent_theme || "nitro";
         document.getElementById("setting-system-prompt").value = s.system_prompt_extra || "";
+        const pEnabled = (s.particle_enabled ?? "true") === "true";
+        const pCount = parseInt(s.particle_count || "24", 10);
+        const pTail = parseInt(s.particle_tail || "14", 10);
+        document.getElementById("setting-particles-enabled").checked = pEnabled;
+        document.getElementById("setting-particle-count").value = pCount;
+        document.getElementById("particle-count-value").textContent = pCount;
+        document.getElementById("setting-particle-tail").value = pTail;
+        document.getElementById("particle-tail-value").textContent = pTail;
+
+        try {
+            customThemes = JSON.parse(s.custom_themes || "[]");
+        } catch {
+            customThemes = [];
+        }
+        renderCustomThemes(s.accent_theme);
 
         applyPersonalization(s);
     } catch (err) {
@@ -311,32 +422,97 @@ async function loadSettings() {
     }
 }
 
+let customThemes = [];
+
 function applyPersonalization(s) {
     const userName = s.user_name || "Tanmay";
     const aiName = s.ai_name || "ETD";
-    const theme = s.accent_theme || "violet-cyan";
+    const theme = s.accent_theme || "nitro";
 
-    document.body.setAttribute("data-theme", theme);
-    document.getElementById("welcome-user-name").textContent = `${userName}?`;
+    const custom = customThemes.find(t => t.id === theme);
+    if (custom) {
+        document.body.removeAttribute("data-theme");
+        document.body.style.setProperty("--accent-primary", custom.c1);
+        document.body.style.setProperty("--accent-secondary", custom.c2);
+        document.body.style.setProperty("--accent-gradient", `linear-gradient(135deg, ${custom.c1}, ${custom.c2})`);
+        document.body.style.setProperty("--border-glow", `${custom.c1}77`);
+    } else {
+        document.body.style.removeProperty("--accent-primary");
+        document.body.style.removeProperty("--accent-secondary");
+        document.body.style.removeProperty("--accent-gradient");
+        document.body.style.removeProperty("--border-glow");
+        document.body.setAttribute("data-theme", theme);
+    }
+
+    const welcomeModel = document.getElementById("welcome-model-name");
+    if (welcomeModel && s.model) welcomeModel.textContent = s.model;
     document.getElementById("profile-user-name").textContent = userName;
     document.getElementById("profile-avatar").textContent = userName.charAt(0).toUpperCase();
-    document.getElementById("brand-ai-name").textContent = aiName;
+
+    if (window.ETDParticles) {
+        window.ETDParticles.configure({
+            enabled: (s.particle_enabled ?? "true") === "true",
+            count: parseInt(s.particle_count || "24", 10),
+            tail: parseInt(s.particle_tail || "14", 10)
+        });
+    }
 }
 
-document.getElementById("setting-temperature")?.addEventListener("input", (e) => {
-    document.getElementById("temp-value").textContent = e.target.value;
+function renderCustomThemes(activeThemeId) {
+    const list = document.getElementById("custom-themes-list");
+    if (!list) return;
+    list.innerHTML = "";
+    customThemes.forEach(t => {
+        const chip = document.createElement("div");
+        chip.className = `custom-theme-chip ${activeThemeId === t.id ? "active" : ""}`;
+        chip.innerHTML = `
+            <span class="custom-theme-dot" style="background: linear-gradient(135deg, ${t.c1}, ${t.c2});"></span>
+            <span>${escapeHtml(t.name)}</span>
+            <button type="button" style="background:none;border:none;color:var(--text-muted);cursor:pointer;">✕</button>
+        `;
+        chip.addEventListener("click", (e) => {
+            if (e.target.tagName === "BUTTON") {
+                customThemes = customThemes.filter(x => x.id !== t.id);
+                autoSaveSettings({ custom_themes: JSON.stringify(customThemes) });
+                renderCustomThemes(document.getElementById("setting-accent-theme").value);
+                return;
+            }
+            autoSaveSettings({ accent_theme: t.id });
+            renderCustomThemes(t.id);
+        });
+        list.appendChild(chip);
+    });
+}
+
+document.getElementById("save-custom-theme-btn")?.addEventListener("click", () => {
+    if (customThemes.length >= 10) {
+        document.getElementById("settings-save-status").textContent = "Max 10 custom themes allowed.";
+        return;
+    }
+    const name = document.getElementById("custom-theme-name").value.trim() || `Custom ${customThemes.length + 1}`;
+    const c1 = document.getElementById("custom-color-1").value;
+    const c2 = document.getElementById("custom-color-2").value;
+    const id = `custom-${Date.now()}`;
+    customThemes.push({ id, name, c1, c2 });
+    document.getElementById("custom-theme-name").value = "";
+    autoSaveSettings({ custom_themes: JSON.stringify(customThemes), accent_theme: id });
+    renderCustomThemes(id);
 });
 
-document.getElementById("save-settings-btn")?.addEventListener("click", async () => {
+let autoSaveTimer = null;
+async function autoSaveSettings(override = null) {
     const statusEl = document.getElementById("settings-save-status");
-    const payload = {
+    const payload = override || {
         model: document.getElementById("setting-model").value,
         temperature: document.getElementById("setting-temperature").value,
         memory_auto_extract: document.getElementById("setting-auto-memory").checked ? "true" : "false",
         user_name: document.getElementById("setting-user-name").value.trim() || "Tanmay",
         ai_name: document.getElementById("setting-ai-name").value.trim() || "ETD",
         accent_theme: document.getElementById("setting-accent-theme").value,
-        system_prompt_extra: document.getElementById("setting-system-prompt").value
+        system_prompt_extra: document.getElementById("setting-system-prompt").value,
+        particle_enabled: document.getElementById("setting-particles-enabled").checked ? "true" : "false",
+        particle_count: document.getElementById("setting-particle-count").value,
+        particle_tail: document.getElementById("setting-particle-tail").value
     };
 
     try {
@@ -348,11 +524,35 @@ document.getElementById("save-settings-btn")?.addEventListener("click", async ()
         const data = await res.json();
         applyPersonalization(data.settings);
         checkSystemStatus();
-        statusEl.textContent = "Settings saved and applied!";
-        setTimeout(() => { statusEl.textContent = ""; }, 3000);
+        if (statusEl) {
+            statusEl.textContent = "Auto-saved!";
+            setTimeout(() => { statusEl.textContent = ""; }, 1800);
+        }
     } catch {
-        statusEl.textContent = "Failed to save settings.";
+        if (statusEl) statusEl.textContent = "Auto-save failed.";
     }
+}
+
+function scheduleAutoSave() {
+    clearTimeout(autoSaveTimer);
+    autoSaveTimer = setTimeout(() => autoSaveSettings(), 400);
+}
+
+["setting-model", "setting-auto-memory", "setting-accent-theme", "setting-particles-enabled"].forEach(id => {
+    document.getElementById(id)?.addEventListener("change", () => autoSaveSettings());
+});
+
+["setting-temperature", "setting-particle-count", "setting-particle-tail"].forEach(id => {
+    document.getElementById(id)?.addEventListener("input", (e) => {
+        if (id === "setting-temperature") document.getElementById("temp-value").textContent = e.target.value;
+        if (id === "setting-particle-count") document.getElementById("particle-count-value").textContent = e.target.value;
+        if (id === "setting-particle-tail") document.getElementById("particle-tail-value").textContent = e.target.value;
+        scheduleAutoSave();
+    });
+});
+
+["setting-user-name", "setting-ai-name", "setting-system-prompt"].forEach(id => {
+    document.getElementById(id)?.addEventListener("input", scheduleAutoSave);
 });
 
 function escapeHtml(str) {
