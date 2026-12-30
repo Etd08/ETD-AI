@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#06070e">
+    <title>ETD — Personal Intelligence System</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+</head>
+<body data-theme="violet-cyan">
+    <div class="cyber-grid"></div>
+    <div class="ambient ambient-one"></div>
+    <div class="ambient ambient-two"></div>
+
+    <div class="app-container">
+        <!-- SIDEBAR -->
+        <aside class="sidebar" id="sidebar">
+            <div class="brand">
+                <div class="brand-icon">
+                    <span>E</span>
+                    <div class="brand-pulse"></div>
+                </div>
+                <div class="brand-text">
+                    <h2 id="brand-ai-name">ETD</h2>
+                    <span>NEURAL WORKSPACE</span>
+                </div>
+            </div>
+
+            <button class="new-chat-btn" id="new-chat-btn" type="button">
+                <span>＋</span>
+                New conversation
+            </button>
+
+            <div class="sidebar-section">
+                <span class="section-label">WORKSPACE</span>
+
+                <button class="sidebar-item active" id="nav-assistant-btn" data-view="assistant" type="button">
+                    <span class="nav-icon">◈</span>
+                    <span>Assistant</span>
+                </button>
+
+                <button class="sidebar-item" id="nav-activity-btn" data-view="activity" type="button">
+                    <span class="nav-icon">◷</span>
+                    <span>Activity</span>
+                </button>
+
+                <button class="sidebar-item" id="nav-memory-btn" data-view="memory" type="button">
+                    <span class="nav-icon">❖</span>
+                    <span>Memory Core</span>
+                </button>
+
+                <button class="sidebar-item" id="nav-settings-btn" data-view="settings" type="button">
+                    <span class="nav-icon">⚙</span>
+                    <span>Settings</span>
+                </button>
+            </div>
+
+            <div class="sidebar-section chats-section">
+                <div class="section-header-row">
+                    <span class="section-label">CONVERSATIONS</span>
+                    <span class="chat-count-pill" id="sidebar-chat-count">0</span>
+                </div>
+                <div class="chat-search-box">
+                    <input type="text" id="chat-search-input" placeholder="Search chats & messages..." autocomplete="off">
+                </div>
+                <div class="chat-history-list" id="chat-history-list">
+                    <div class="chat-history-empty">No conversations yet</div>
+                </div>
+            </div>
+
+            <div class="sidebar-bottom">
+                <div class="system-card">
+                    <div class="system-card-top">
+                        <span class="status-dot" id="sidebar-status-dot"></span>
+                        <span id="sidebar-status-text">Connecting...</span>
+                    </div>
+                    <span class="system-card-caption" id="sidebar-model-label">LOCAL NEURAL ENGINE</span>
+                </div>
+
+                <div class="profile" id="profile-settings-trigger" title="Open Settings">
+                    <div class="profile-avatar" id="profile-avatar">T</div>
+                    <div>
+                        <strong id="profile-user-name">Tanmay</strong>
+                        <span>Personal workspace</span>
+                    </div>
+                    <span class="profile-menu">⚙</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- MAIN CONTENT -->
+        <main class="main-content">
+            <header class="topbar">
+                <button class="mobile-menu" id="mobile-menu" type="button">☰</button>
+
+                <div class="topbar-title">
+                    <span id="topbar-eyebrow">WORKSPACE</span>
+                    <h3 id="topbar-heading">Assistant</h3>
+                </div>
+
+                <div class="topbar-right">
+                    <div class="connection-status">
+                        <span class="status-dot" id="top-status-dot"></span>
+                        <span id="top-status-text">Connecting</span>
+                    </div>
+                    <div class="version-tag" id="version-tag">ETD v1.0</div>
+                </div>
+            </header>
+
+            <!-- VIEW 1: ASSISTANT CHAT -->
+            <section class="view-section chat-area" id="view-assistant">
+                <div class="welcome-screen" id="welcome-screen">
+                    <div class="core-orb">
+                        <div class="orb-ring ring-one"></div>
+                        <div class="orb-ring ring-two"></div>
+                        <div class="orb-inner"><span>E</span></div>
+                    </div>
+
+                    <div class="welcome-heading">
+                        <span class="eyebrow">PERSONAL INTELLIGENCE SYSTEM</span>
+                        <h1>How can I help you <span id="welcome-user-name">Tanmay?</span></h1>
+                        <p>Your AI. Your Desktop. Your Control.</p>
+                    </div>
+
+                    <div class="quick-actions">
+                        <button class="quick-card" data-prompt="What is your current system status?" type="button">
+                            <strong>System status</strong>
+                            <span>Check local AI & memory health</span>
+                        </button>
+                        <button class="quick-card" data-prompt="Summarize everything you remember about me." type="button">
+                            <strong>Memory recall</strong>
+                            <span>Inspect your saved profile</span>
+                        </button>
+                        <button class="quick-card" data-prompt="Help me plan my next coding project step by step." type="button">
+                            <strong>Project architect</strong>
+                            <span>Design & structure ideas</span>
+                        </button>
+                        <button class="quick-card" data-prompt="Explain how local LLMs work in simple terms." type="button">
+                            <strong>Deep dive</strong>
+                            <span>Learn something new</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="messages-container" id="messages-container" hidden></div>
+
+                <div class="input-bar-wrapper">
+                    <div class="input-bar">
+                        <textarea id="chat-input" rows="1" placeholder="Message ETD..." autocomplete="off"></textarea>
+                        <button id="send-btn" class="send-btn" type="button" title="Send">
+                            <span>↑</span>
+                        </button>
+                    </div>
+                    <div class="input-footer">
+                        <span id="active-chat-indicator">New Conversation</span>
+                        <span>Local Ollama • Memory Active</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- VIEW 2: ACTIVITY -->
+            <section class="view-section dashboard-page" id="view-activity" hidden>
+                <div class="page-header">
+                    <div>
+                        <span class="page-eyebrow">TELEMETRY & LOGS</span>
+                        <h1>System <span>Activity</span></h1>
+                        <p>Real-time log of conversations, memory updates, and system events.</p>
+                    </div>
+                    <button class="danger-outline-btn" id="clear-activity-btn" type="button">Clear Logs</button>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <span class="stat-label">TOTAL CHATS</span>
+                        <strong id="stat-chats">0</strong>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-label">MESSAGES</span>
+                        <strong id="stat-messages">0</strong>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-label">MEMORIES</span>
+                        <strong id="stat-memories">0</strong>
+                    </div>
+                </div>
+
+                <div class="glass-card">
+                    <div class="card-heading-row">
+                        <h2>Recent Events</h2>
+                        <span class="live-badge"><i></i> LIVE</span>
+                    </div>
+                    <div id="activity-list" class="activity-list">
+                        <div class="empty-state">Loading activity...</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- VIEW 3: MEMORY DASHBOARD -->
+            <section class="view-section dashboard-page" id="view-memory" hidden>
+                <div class="page-header">
+                    <div>
+                        <span class="page-eyebrow">ETD / NEURAL MEMORY</span>
+                        <h1>Memory <span>Core</span></h1>
+                        <p>Everything ETD currently remembers about you.</p>
+                    </div>
+                    <div class="header-actions">
+                        <div class="memory-count-card">
+                            <span id="memory-count">0</span>
+                            <small>STORED</small>
+                        </div>
+                        <button class="danger-outline-btn" id="clear-all-memories-btn" type="button">Clear All</button>
+                    </div>
+                </div>
+
+                <div class="glass-card">
+                    <div class="card-heading-row">
+                        <div>
+                            <span class="page-eyebrow">PROFILE OVERVIEW</span>
+                            <h2>Memory Summary</h2>
+                        </div>
+                        <span class="live-badge"><i></i> LIVE</span>
+                    </div>
+                    <div id="memory-summary-content" class="memory-summary-content">Loading memory profile...</div>
+                </div>
+
+                <div class="memory-command-area glass-card">
+                    <div class="memory-command-label">
+                        <span class="command-indicator"></span>
+                        ETD MEMORY COMMAND
+                    </div>
+                    <div class="memory-command-box">
+                        <input
+                            type="text"
+                            id="memory-command-input"
+                            placeholder="e.g. 'remember my favorite language is Python' or 'forget favorite_language'"
+                            autocomplete="off"
+                        >
+                        <button id="memory-command-btn" type="button"><span>↑</span></button>
+                    </div>
+                    <p id="memory-command-status" class="command-status">
+                        Supports natural commands: remember, update, forget, clear all.
+                    </p>
+                </div>
+
+                <div class="section-list-header">
+                    <h2>Saved Records</h2>
+                    <span id="memory-record-label">0 RECORDS</span>
+                </div>
+                <div id="memory-list" class="memory-list">
+                    <div class="empty-state">Loading stored memories...</div>
+                </div>
+            </section>
+
+            <!-- VIEW 4: SETTINGS -->
+            <section class="view-section dashboard-page" id="view-settings" hidden>
+                <div class="page-header">
+                    <div>
+                        <span class="page-eyebrow">SYSTEM CONFIGURATION</span>
+                        <h1>ETD <span>Settings</span></h1>
+                        <p>Customize your AI identity, model parameters, appearance, and inspect live status.</p>
+                    </div>
+                    <button class="primary-btn" id="save-settings-btn" type="button">Save Changes</button>
+                </div>
+
+                <div class="settings-grid">
+                    <!-- Live System Status -->
+                    <div class="glass-card">
+                        <div class="card-heading-row">
+                            <h2>System Status</h2>
+                            <span class="live-badge" id="settings-status-badge"><i></i> CHECKING</span>
+                        </div>
+                        <div class="status-rows">
+                            <div class="status-row">
+                                <span>Backend API</span>
+                                <strong id="status-backend">Online (v1.0.0)</strong>
+                            </div>
+                            <div class="status-row">
+                                <span>Ollama Engine</span>
+                                <strong id="status-ollama">Checking...</strong>
+                            </div>
+                            <div class="status-row">
+                                <span>Active Model</span>
+                                <strong id="status-active-model">—</strong>
+                            </div>
+                            <div class="status-row">
+                                <span>Database</span>
+                                <strong id="status-db">SQLite (etd_memory.db)</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- AI & Model Customization -->
+                    <div class="glass-card">
+                        <h2>AI & Model</h2>
+                        <div class="form-group">
+                            <label for="setting-model">Ollama Model</label>
+                            <select id="setting-model"></select>
+                        </div>
+                        <div class="form-group">
+                            <label for="setting-temperature">Creativity (Temperature): <span id="temp-value">0.7</span></label>
+                            <input type="range" id="setting-temperature" min="0" max="1.5" step="0.1" value="0.7">
+                        </div>
+                        <div class="form-group toggle-row">
+                            <div>
+                                <label for="setting-auto-memory">Auto-Extract Memory</label>
+                                <small>Automatically save facts from chat messages</small>
+                            </div>
+                            <input type="checkbox" id="setting-auto-memory" checked>
+                        </div>
+                    </div>
+
+                    <!-- Personalization -->
+                    <div class="glass-card">
+                        <h2>Personalization</h2>
+                        <div class="form-group">
+                            <label for="setting-user-name">Your Name</label>
+                            <input type="text" id="setting-user-name" placeholder="Tanmay">
+                        </div>
+                        <div class="form-group">
+                            <label for="setting-ai-name">AI Name</label>
+                            <input type="text" id="setting-ai-name" placeholder="ETD">
+                        </div>
+                        <div class="form-group">
+                            <label for="setting-accent-theme">Futuristic Accent Theme</label>
+                            <select id="setting-accent-theme">
+                                <option value="violet-cyan">Cyber Violet & Cyan</option>
+                                <option value="emerald-teal">Matrix Emerald & Teal</option>
+                                <option value="amber-rose">Solar Amber & Rose</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Custom System Instructions -->
+                    <div class="glass-card">
+                        <h2>Custom Instructions</h2>
+                        <div class="form-group">
+                            <label for="setting-system-prompt">Extra System Prompt</label>
+                            <textarea id="setting-system-prompt" rows="5" placeholder="e.g. Always respond in concise bullet points, or speak in Hinglish..."></textarea>
+                        </div>
+                        <p id="settings-save-status" class="command-status"></p>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script src="app.js"></script>
+    <script src="memory-dashboard.js"></script>
+</body>
+</html>
